@@ -207,25 +207,101 @@ class VectorStore:
                 logger.warning(f"Search request failed: {resp.status_code} - {resp.text}")
                 return []
 
-            data = resp.json()
-            raw_hits = data.get("hits", {}).get("hits", [])
-            results = []
-            for hit in raw_hits:
-                score = hit.get("_score", 0.0)
-                if score >= min_score:
-                    source_dict = hit.get("_source", {})
-                    # Menyediakan struktur gabungan yang mendukung kedua gaya akses
-                    unified_hit = {
-                        "_id": hit.get("_id"),
-                        "_score": score,
-                        "_source": source_dict,
-                        "id": hit.get("_id"),
-                        "score": score,
-                        "text": source_dict.get("text", ""),
-                        "metadata": source_dict.get("metadata", {})
+            return self._parse_hits(resp.json(), min_score=min_score)
+
+    def search_bm25(
+        self,
+        query_text: str,
+        k: int = 10,
+        index_name: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """Pencarian leksikal BM25 di OpenSearch untuk melengkapi semantic search (Module 18)."""
+        target_index = index_name or self.index_name
+        query_payload = {
+            "size": k,
+            "query": {
+                "match": {
+                    "text": {
+                        "query": query_text,
+                        "operator": "or"
                     }
-                    results.append(unified_hit)
-            return results
+                }
+            }
+        }
+        with httpx.Client(timeout=self.timeout) as client:
+            resp = client.post(f"{self.base_url}/{target_index}/_search", json=query_payload)
+            if resp.status_code != 200:
+                logger.warning(f"BM25 search request failed: {resp.status_code} - {resp.text}")
+                return []
+            return self._parse_hits(resp.json(), min_score=0.0)
+
+    def search_text(self, query_text: str, k: int = 3, index_name: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Alias lama untuk pencarian leksikal BM25."""
+        return self.search_bm25(query_text, k=k, index_name=index_name)
+
+    def search_hybrid(
+        self,
+        query_text: str,
+        query_vector: List[float],
+        k: int = 6,
+        candidate_pool: int = 20,
+        rrf_k: int = 60,
+        min_vector_score: float = 0.0,
+        index_name: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Menggabungkan hasil BM25 (Module 18) dan k-NN vector search (Module 13)
+        menggunakan Reciprocal Rank Fusion (RRF): sum(1 / (rrf_k + rank + 1)) (Module 19).
+        """
+        target_index = index_name or self.index_name
+        bm25_results = self.search_bm25(query_text, k=candidate_pool, index_name=target_index)
+        vector_results = self.search(
+            query_vector,
+            k=candidate_pool,
+            min_score=min_vector_score,
+            index_name=target_index
+        )
+
+        fused_scores: Dict[str, float] = {}
+        doc_lookup: Dict[str, Dict[str, Any]] = {}
+
+        for rank, hit in enumerate(bm25_results):
+            doc_id = str(hit["_id"])
+            fused_scores[doc_id] = fused_scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank + 1)
+            doc_lookup[doc_id] = {**hit, "bm25_score": hit["score"], "vector_score": None}
+
+        for rank, hit in enumerate(vector_results):
+            doc_id = str(hit["_id"])
+            fused_scores[doc_id] = fused_scores.get(doc_id, 0.0) + 1.0 / (rrf_k + rank + 1)
+            if doc_id in doc_lookup:
+                doc_lookup[doc_id]["vector_score"] = hit["score"]
+                doc_lookup[doc_id]["score"] = hit["score"]
+            else:
+                doc_lookup[doc_id] = {**hit, "bm25_score": None, "vector_score": hit["score"]}
+
+        ranked_ids = sorted(fused_scores, key=fused_scores.get, reverse=True)[:k]
+        return [
+            {**doc_lookup[doc_id], "rrf_score": fused_scores[doc_id]}
+            for doc_id in ranked_ids
+        ]
+
+    def _parse_hits(self, data: Dict[str, Any], min_score: float = 0.0) -> List[Dict[str, Any]]:
+        raw_hits = data.get("hits", {}).get("hits", [])
+        results = []
+        for hit in raw_hits:
+            score = hit.get("_score", 0.0)
+            if score >= min_score:
+                source_dict = hit.get("_source", {})
+                results.append({
+                    "_id": hit.get("_id"),
+                    "_score": score,
+                    "_source": source_dict,
+                    "id": hit.get("_id"),
+                    "score": score,
+                    "text": source_dict.get("text", ""),
+                    "metadata": source_dict.get("metadata", {})
+                })
+        return results
 
     def count(self, index_name: Optional[str] = None) -> int:
         """Mengembalikan jumlah total dokumen dalam index."""

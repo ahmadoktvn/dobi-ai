@@ -1,30 +1,30 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full w-full overflow-hidden">
+<html lang="id" data-type="software">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Dobi AI - Smart Recipe Assistant</title>
-  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Dobi AI - Asisten Resep RAG Raresep</title>
+
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
+
   <!-- Font Awesome CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
   <!-- Marked.js for Markdown Formatting -->
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
 
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
           },
           colors: {
             dobi: {
@@ -33,7 +33,7 @@
               200: '#fed7aa',
               300: '#fdba74',
               400: '#fb923c',
-              500: '#f97316', // Bright Orange Signature
+              500: '#f97316',
               600: '#ea580c',
               700: '#c2410c',
               800: '#9a3412',
@@ -46,280 +46,409 @@
   </script>
 
   <style>
-    /* Absolute Lock on Viewport for Mobile Devices */
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --border-subtle: #e2e8f0;
+      --border-control: #8290a2;
+      --ink-primary: #1e293b;
+      --ink-secondary: #475569;
+      --accent-solid: #c2410c;
+      --accent-hover: #9a3412;
+      --accent-bright: #ea580c;
+      --accent-vivid: #f97316;
+      --accent-soft: #fff7ed;
+    }
+
     html, body {
       height: 100%;
       height: 100dvh;
-      width: 100%;
       margin: 0;
       padding: 0;
-      overflow: hidden;
-      position: fixed;
-      inset: 0;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
     }
 
-    /* Prevent Mobile Browser auto-zoom on input focus */
-    @media (max-width: 768px) {
-      input, textarea, select {
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    a[href] {
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-solid);
+      outline-offset: 2px;
+    }
+
+    /* Prevent iOS auto-zoom while preserving user pinch-zoom */
+    @media (max-width: 767px) {
+      textarea, input, select {
         font-size: 16px !important;
       }
     }
 
     /* Custom Scrollbar */
     ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
+      width: 6px;
+      height: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: #f8fafc;
+      background: transparent;
     }
     ::-webkit-scrollbar-thumb {
       background: #cbd5e1;
       border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #fb923c;
+      background: #ea580c;
     }
 
-    /* Markdown Styling Inside Chat */
+    /* Recipe markdown typography */
+    .prose-dobi {
+      font-size: 0.9375rem;
+      line-height: 1.68;
+      color: var(--ink-primary);
+      overflow-wrap: anywhere;
+    }
+    .prose-dobi > *:first-child {
+      margin-top: 0;
+    }
+    .prose-dobi > *:last-child {
+      margin-bottom: 0;
+    }
     .prose-dobi h1, .prose-dobi h2, .prose-dobi h3 {
       font-weight: 700;
-      color: #1e293b;
-      margin-top: 0.6rem;
-      margin-bottom: 0.3rem;
+      color: var(--ink-primary);
+      margin-top: 1rem;
+      margin-bottom: 0.45rem;
+      line-height: 1.35;
     }
-    .prose-dobi h3 { font-size: 1rem; color: #ea580c; }
+    .prose-dobi h3 {
+      font-size: 1rem;
+      color: var(--accent-solid);
+    }
     .prose-dobi p {
-      margin-bottom: 0.5rem;
-      line-height: 1.6;
+      margin-bottom: 0.65rem;
     }
     .prose-dobi ul, .prose-dobi ol {
       margin-left: 1.25rem;
-      margin-bottom: 0.5rem;
-      line-height: 1.6;
+      margin-bottom: 0.75rem;
     }
     .prose-dobi ul { list-style-type: disc; }
     .prose-dobi ol { list-style-type: decimal; }
+    .prose-dobi li + li {
+      margin-top: 0.25rem;
+    }
     .prose-dobi blockquote {
-      border-left: 4px solid #f97316;
-      padding-left: 0.75rem;
-      background-color: #fff7ed;
-      border-radius: 0 0.375rem 0.375rem 0;
-      margin: 0.5rem 0;
-      font-size: 0.85rem;
+      border-left: 3px solid var(--accent-bright);
+      padding: 0.4rem 0.75rem;
+      background-color: var(--accent-soft);
+      border-radius: 0 0.5rem 0.5rem 0;
+      margin: 0.65rem 0;
+      font-size: 0.875rem;
       color: #9a3412;
-      padding-top: 0.25rem;
-      padding-bottom: 0.25rem;
     }
     .prose-dobi code {
       background-color: #f1f5f9;
-      color: #ea580c;
-      padding: 0.1rem 0.3rem;
+      color: var(--accent-solid);
+      padding: 0.125rem 0.35rem;
       border-radius: 0.25rem;
       font-size: 0.85em;
     }
-
-    /* Sidebar Smooth Collapse Transition */
-    #sidebar {
-      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    .prose-dobi a {
+      color: var(--accent-solid);
+      text-decoration: underline;
+      text-underline-offset: 2px;
     }
-    .sidebar-collapsed {
-      width: 0 !important;
-      min-width: 0 !important;
-      transform: translateX(-100%);
-      overflow: hidden !important;
-      border-right-width: 0 !important;
-      padding: 0 !important;
+
+    .welcome-title {
+      font-size: clamp(1.1875rem, 1.4vw + 0.85rem, 1.5rem);
+      line-height: 1.28;
+    }
+
+    @media (min-width: 1024px) {
+      #sidebar {
+        transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+      }
+      #sidebar.sidebar-collapsed {
+        width: 0 !important;
+        min-width: 0 !important;
+        border-right-width: 0 !important;
+        overflow: hidden !important;
+      }
+    }
+
+    @media (max-width: 1023px) {
+      #sidebar {
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      [data-enter] {
+        animation: cardEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      @keyframes cardEnter {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .typing-dot {
+        animation: dotStep 1s ease-in-out infinite;
+      }
+      @keyframes dotStep {
+        0%, 80%, 100% { opacity: 0.3; transform: translateY(0); }
+        40% { opacity: 1; transform: translateY(-2px); }
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans h-full w-full flex overflow-hidden antialiased">
+<body class="bg-[#f8fafc] text-[#1e293b] font-sans h-[100dvh] w-full flex overflow-hidden antialiased">
 
   <!-- ===================================================================== -->
-  <!-- SIDEBAR (LEFT) - FULL MOBILE DRAWER & DESKTOP COLLAPSIBLE -->
+  <!-- SIDEBAR: RIWAYAT OBROLAN (DRAWER <1024PX, DOCKED >=1024PX)            -->
   <!-- ===================================================================== -->
-  <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 sm:w-80 h-full max-h-[100dvh] bg-white border-r border-slate-200 flex flex-col -translate-x-full md:relative md:translate-x-0 shadow-2xl md:shadow-none shrink-0 overflow-hidden">
-    
-    <!-- Sidebar Header: Logo, Brand & Close Button -->
-    <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-orange-50/70 via-white to-orange-50/30 shrink-0">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-dobi-600 via-dobi-500 to-amber-400 flex items-center justify-center text-white shadow-md shadow-dobi-500/25 shrink-0">
+  <aside id="sidebar" aria-label="Riwayat obrolan" class="fixed inset-y-0 left-0 z-50 w-[min(85vw,312px)] lg:w-72 xl:w-80 h-full max-h-[100dvh] bg-white border-r border-slate-200 flex flex-col -translate-x-full lg:relative lg:translate-x-0 shadow-xl lg:shadow-none shrink-0 overflow-hidden">
+
+    <!-- Sidebar Header (Warm Orange Wash matching Raresep Brand) -->
+    <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-gradient-to-r from-[#fff7ed] via-white to-[#fff7ed] shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#ea580c] via-[#f97316] to-[#fb923c] flex items-center justify-center text-white shrink-0" aria-hidden="true">
           <i class="fa-solid fa-fire-burner text-base"></i>
         </div>
-        <div class="overflow-hidden">
-          <div class="flex items-center gap-1.5">
-            <h1 class="font-extrabold text-base tracking-tight text-slate-800">Dobi <span class="text-dobi-500">AI</span></h1>
-            <span class="bg-dobi-100 text-dobi-700 text-[9px] font-bold px-1.5 py-0.5 rounded-full border border-dobi-200">Vector RAG</span>
+        <div class="min-w-0">
+          <div class="font-extrabold text-base tracking-tight text-[#1e293b] leading-tight">
+            Dobi <span class="text-[#c2410c]">AI</span>
           </div>
-          <p class="text-[10px] text-slate-400 font-medium truncate">Smart Recipe Assistant</p>
+          <p class="text-xs text-[#475569] font-medium truncate">Smart Recipe Assistant</p>
         </div>
       </div>
-      
-      <!-- Close Button (Mobile & Desktop) -->
-      <button onclick="toggleSidebar(false)" title="Tutup Sidebar" class="text-slate-400 hover:text-dobi-600 hover:bg-orange-50 p-2 rounded-xl transition-colors">
-        <i class="fa-solid fa-angles-left text-sm"></i>
+
+      <button
+        type="button"
+        id="sidebarCloseBtn"
+        onclick="toggleSidebar(false)"
+        aria-label="Tutup panel riwayat"
+        title="Tutup Sidebar"
+        class="w-11 h-11 rounded-xl text-[#475569] hover:text-[#c2410c] hover:bg-[#fff7ed] active:bg-[#ffedd5] flex items-center justify-center transition-colors shrink-0"
+      >
+        <i class="fa-solid fa-xmark text-base lg:hidden" aria-hidden="true"></i>
+        <i class="fa-solid fa-angles-left text-sm hidden lg:inline" aria-hidden="true"></i>
       </button>
     </div>
 
-    <!-- New Chat Button -->
-    <div class="p-3 shrink-0">
-      <button onclick="startNewChat()" class="w-full flex items-center justify-center gap-2 py-2.5 px-3.5 bg-gradient-to-r from-dobi-500 to-dobi-600 hover:from-dobi-600 hover:to-dobi-700 text-white font-semibold text-xs rounded-xl shadow-md shadow-dobi-500/25 transition-all duration-200 active:scale-[0.98]">
-        <i class="fa-solid fa-plus text-[10px]"></i>
+    <!-- Primary New Chat CTA -->
+    <div class="p-3.5 shrink-0">
+      <button
+        type="button"
+        onclick="startNewChat()"
+        class="w-full min-h-[44px] flex items-center justify-center gap-2 py-2.5 px-4 bg-[#c2410c] hover:bg-[#9a3412] active:scale-[0.99] text-white font-semibold text-sm rounded-xl transition-colors"
+      >
+        <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
         <span>Mulai Obrolan Baru</span>
       </button>
     </div>
 
-    <!-- Scrollable Dynamic Chat History Area -->
-    <div class="flex-1 min-h-0 overflow-y-auto px-3 pb-3 space-y-3">
-      
-      <!-- Header Riwayat Chat -->
-      <div class="flex items-center justify-between px-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-          <i class="fa-solid fa-clock-rotate-left text-dobi-500 text-[10px]"></i>
+    <!-- History Header & Scrollable List -->
+    <div class="flex-1 min-h-0 flex flex-col px-3.5 pb-3">
+      <div class="flex items-center justify-between py-1.5 px-1 shrink-0">
+        <span class="text-xs font-bold text-[#475569] flex items-center gap-1.5">
+          <i class="fa-solid fa-clock-rotate-left text-[#c2410c] text-[11px]" aria-hidden="true"></i>
           Riwayat Obrolan
         </span>
-        <button onclick="clearAllHistory()" title="Hapus Semua Riwayat" class="text-[10px] text-slate-400 hover:text-rose-500 transition-colors p-1 rounded">
-          <i class="fa-regular fa-trash-can mr-1"></i>Hapus
+        <button
+          type="button"
+          onclick="clearAllHistory()"
+          aria-label="Hapus semua riwayat obrolan"
+          class="min-h-[36px] px-2 text-xs font-medium text-[#475569] hover:text-[#b91c1c] hover:bg-red-50 rounded-lg transition-colors inline-flex items-center gap-1"
+        >
+          <i class="fa-regular fa-trash-can text-[11px]" aria-hidden="true"></i>
+          <span>Hapus</span>
         </button>
       </div>
 
-      <!-- Container Item Riwayat Dinamis -->
-      <div id="historyList" class="space-y-1">
-        <!-- Rendered via JavaScript from localStorage -->
+      <div id="historyList" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pt-1 pr-0.5">
+        <!-- Rendered from localStorage -->
       </div>
-
     </div>
 
-    <!-- Sidebar Footer / Status Badge -->
-    <div class="p-3 border-t border-slate-100 bg-slate-50/70 shrink-0">
-      <div class="flex items-center justify-between text-xs">
-        <div class="flex items-center gap-2">
-          <span class="relative flex h-2 w-2">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-          </span>
-          <div>
-            <p class="font-bold text-slate-700 text-[10px] flex items-center gap-1">
-              <span>OpenSearch</span>
-              <span class="text-slate-300">•</span>
-              <span>Llama 3.2</span>
-            </p>
-            <p class="text-[9px] text-slate-400" id="dbStatusText">999 Resep Terindeks</p>
+    <!-- Sidebar Footer -->
+    <div class="px-4 py-3 border-t border-slate-200 bg-[#f8fafc] shrink-0">
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-block w-2 h-2 rounded-full bg-[#047857] shrink-0" aria-hidden="true"></span>
+          <div class="min-w-0">
+            <p class="font-semibold text-[#1e293b] truncate">OpenSearch &middot; Llama 3.2</p>
+            <p class="text-[11px] text-[#475569]" id="dbStatusText">999 Resep Terindeks</p>
           </div>
         </div>
-        <span class="text-[9px] font-mono bg-orange-100 text-dobi-700 font-bold px-1.5 py-0.5 rounded border border-orange-200">RAG v2</span>
+        <span class="text-[11px] font-bold bg-[#ffedd5] text-[#9a3412] px-2 py-0.5 rounded-md border border-[#fed7aa] shrink-0">RAG</span>
       </div>
     </div>
 
   </aside>
 
-  <!-- Mobile Overlay Backdrop -->
-  <div id="mobileOverlay" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs hidden transition-opacity duration-300"></div>
+  <!-- Mobile / Tablet Overlay Backdrop -->
+  <div id="mobileOverlay" onclick="toggleSidebar(false)" class="fixed inset-0 z-40 bg-slate-900/45 hidden lg:hidden"></div>
 
   <!-- ===================================================================== -->
-  <!-- MAIN CHAT AREA (RIGHT) -->
+  <!-- MAIN WORKSPACE                                                        -->
   <!-- ===================================================================== -->
-  <main class="flex-1 flex flex-col h-full min-h-0 min-w-0 bg-[#fafbfc] relative overflow-hidden">
-    
-    <!-- Top Header Bar (Fixed at Top, Never Scrolls Away) -->
-    <header class="h-14 sm:h-16 shrink-0 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md px-3 sm:px-6 flex items-center justify-between z-30">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        
-        <!-- Toggle Sidebar Button (Highlighted and Easy to Tap) -->
-        <button onclick="toggleSidebar()" id="sidebarToggleBtn" title="Buka/Tutup Sidebar" class="text-dobi-600 bg-orange-50 hover:bg-orange-100 p-2 rounded-xl border border-orange-200 hover:border-dobi-400 transition-all duration-150 shrink-0 shadow-xs active:scale-95">
-          <i class="fa-solid fa-bars text-sm sm:text-base"></i>
+  <main class="flex-1 flex flex-col h-full min-h-0 min-w-0 bg-[#f8fafc] relative overflow-hidden">
+
+    <!-- Top App Header -->
+    <header class="h-16 shrink-0 w-full border-b border-slate-200 bg-white px-3 sm:px-6 flex items-center justify-between gap-2 z-30">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <button
+          type="button"
+          id="sidebarToggleBtn"
+          onclick="toggleSidebar()"
+          aria-controls="sidebar"
+          aria-expanded="false"
+          aria-label="Buka atau tutup riwayat obrolan"
+          class="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-xl border border-[#fdba74] bg-[#fff7ed] hover:bg-[#ffedd5] hover:border-[#ea580c] text-[#c2410c] flex items-center justify-center gap-2 transition-colors shrink-0"
+        >
+          <i class="fa-solid fa-bars text-sm" aria-hidden="true"></i>
+          <span class="text-xs font-semibold hidden sm:inline">Riwayat</span>
         </button>
 
-        <!-- Chef Avatar -->
-        <div class="relative shrink-0">
-          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-dobi-500 to-amber-400 flex items-center justify-center text-white shadow-sm font-bold text-sm sm:text-lg">
-            🍳
-          </div>
-          <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#ea580c] to-[#fb923c] text-white hidden min-[380px]:flex items-center justify-center shrink-0" aria-hidden="true">
+          <i class="fa-solid fa-utensils text-sm"></i>
         </div>
 
-        <!-- Title & Subtitle -->
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h2 class="font-bold text-xs sm:text-base text-slate-800 truncate">Dobi AI Assistant</h2>
-            <span class="hidden sm:inline-block text-[10px] bg-gradient-to-r from-dobi-500 to-amber-500 text-white font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider shadow-xs">Koki</span>
-          </div>
-          <p class="text-[10px] sm:text-[11px] text-slate-400 flex items-center gap-1 truncate">
-            <span>999 Resep Cookpad</span>
-            <span>•</span>
-            <span class="text-emerald-600 font-medium">Online</span>
+          <h1 class="font-bold text-sm sm:text-base text-[#1e293b] truncate leading-snug">Dobi AI Assistant</h1>
+          <p class="text-xs text-[#475569] flex items-center gap-1.5 truncate">
+            <span>999 Resep<span class="hidden sm:inline"> Cookpad</span></span>
+            <span aria-hidden="true">&middot;</span>
+            <span class="text-[#047857] font-semibold inline-flex items-center gap-1 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#047857]" aria-hidden="true"></span>
+              Online
+            </span>
           </p>
         </div>
       </div>
 
-      <!-- Header Action Buttons -->
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button onclick="showInfoModal()" title="Tentang Dobi AI & RAG" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200 text-slate-500 hover:text-dobi-600 hover:border-dobi-300 hover:bg-orange-50 flex items-center justify-center transition-colors">
-          <i class="fa-solid fa-circle-question text-xs sm:text-sm"></i>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          id="infoModalBtn"
+          onclick="showInfoModal()"
+          aria-label="Arsitektur dan cara kerja RAG"
+          title="Cara Kerja RAG"
+          class="w-11 h-11 rounded-xl border border-[#8290a2] bg-white text-[#475569] hover:text-[#c2410c] hover:border-[#ea580c] hover:bg-[#fff7ed] flex items-center justify-center transition-colors"
+        >
+          <i class="fa-solid fa-circle-info text-base" aria-hidden="true"></i>
         </button>
-        <button onclick="startNewChat()" title="Obrolan Baru" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200 text-slate-500 hover:text-dobi-600 hover:border-dobi-300 hover:bg-orange-50 flex items-center justify-center transition-colors">
-          <i class="fa-solid fa-plus text-xs sm:text-sm"></i>
+        <button
+          type="button"
+          onclick="startNewChat()"
+          aria-label="Mulai obrolan baru"
+          title="Obrolan Baru"
+          class="w-11 h-11 rounded-xl border border-[#8290a2] bg-white text-[#475569] hover:text-[#c2410c] hover:border-[#ea580c] hover:bg-[#fff7ed] flex items-center justify-center transition-colors"
+        >
+          <i class="fa-solid fa-plus text-sm" aria-hidden="true"></i>
         </button>
       </div>
     </header>
 
-    <!-- Chat Messages Scroll Area (Only this container scrolls) -->
-    <div id="chatContainer" class="flex-1 min-h-0 w-full overflow-y-auto p-3 sm:p-6 space-y-4 sm:space-y-5 overscroll-contain">
-      
-      <!-- Welcome Message Card -->
-      <div id="welcomeCard" class="max-w-2xl mx-auto my-3 sm:my-8 bg-white rounded-3xl border border-orange-100 p-4 sm:p-7 shadow-sm shadow-orange-100/40">
-        <div class="flex items-center gap-3 mb-3.5">
-          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-orange-100 text-dobi-600 flex items-center justify-center text-xl sm:text-2xl shadow-inner shrink-0">
-            👨‍🍳
-          </div>
-          <div>
-            <h3 class="text-sm sm:text-lg font-bold text-slate-800">Halo! Selamat Datang di <span class="text-dobi-500">Dobi AI</span></h3>
-            <p class="text-[11px] sm:text-xs text-slate-500">Asisten Koki Cerdas Berbasis 999 Resep Cookpad & Vector RAG</p>
-          </div>
-        </div>
+    <!-- Scrollable Chat Canvas -->
+    <div id="chatContainer" class="flex-1 min-h-0 w-full overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 overscroll-contain">
 
-        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
-          Tulis bahan apa saja yang ada di kulkasmu (contoh: <em>"sayap ayam, sereh, daun jeruk, koya"</em>). Dobi AI akan mencari resep yang paling pas dari 999 database dan memandumu memasak langkah demi langkah!
-        </p>
-
-        <!-- Quick Suggestion Chips -->
-        <div class="space-y-2">
-          <p class="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-            <i class="fa-solid fa-wand-magic-sparkles text-dobi-500"></i>
-            Coba Tanyakan Langsung:
-          </p>
-          <div class="flex flex-wrap gap-1.5 sm:gap-2">
-            <button onclick="askPresetPrompt('Saya punya sayap ayam, sereh, daun salam, dan koya, enaknya masak apa ya?')" class="text-[11px] sm:text-xs font-medium bg-orange-50/80 hover:bg-dobi-500 hover:text-white text-dobi-700 border border-orange-200/80 px-2.5 py-1.5 rounded-xl transition-all duration-150 active:scale-95 text-left">
-              🍗 Sayap ayam, sereh & koya
-            </button>
-            <button onclick="askPresetPrompt('Resep ayam masak merah simple dan bumbunya')" class="text-[11px] sm:text-xs font-medium bg-orange-50/80 hover:bg-dobi-500 hover:text-white text-dobi-700 border border-orange-200/80 px-2.5 py-1.5 rounded-xl transition-all duration-150 active:scale-95 text-left">
-              🍲 Resep Ayam Masak Merah
-            </button>
-            <button onclick="askPresetPrompt('Bagaimana cara membuat Nasi Goreng Spesial ala resto?')" class="text-[11px] sm:text-xs font-medium bg-orange-50/80 hover:bg-dobi-500 hover:text-white text-dobi-700 border border-orange-200/80 px-2.5 py-1.5 rounded-xl transition-all duration-150 active:scale-95 text-left">
-              🍳 Nasi Goreng Spesial Resto
-            </button>
-            <button onclick="askPresetPrompt('Punya telur, tahu, dan kecap manis, masak apa yang praktis?')" class="text-[11px] sm:text-xs font-medium bg-orange-50/80 hover:bg-dobi-500 hover:text-white text-dobi-700 border border-orange-200/80 px-2.5 py-1.5 rounded-xl transition-all duration-150 active:scale-95 text-left">
-              🥚 Telur, tahu & kecap manis
-            </button>
+      <!-- Welcome Empty State -->
+      <section id="welcomeCard" data-enter aria-label="Panduan memulai" class="max-w-2xl mx-auto my-2 sm:my-6 bg-white rounded-2xl border border-[#fed7aa] p-4 sm:p-7 shadow-xs">
+        <div class="flex items-start gap-3.5 mb-4">
+          <div class="w-11 h-11 rounded-xl bg-[#ffedd5] border border-[#fed7aa] text-[#c2410c] flex items-center justify-center shrink-0" aria-hidden="true">
+            <i class="fa-solid fa-utensils text-lg"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 class="welcome-title font-extrabold text-[#1e293b] tracking-tight">
+              Cari Resep dari Bahan Dapur atau Buku Anda
+            </h2>
+            <p class="text-sm text-[#475569] mt-1 leading-relaxed">
+              Tulis bahan yang tersedia di kulkas atau tanyakan isi buku resep yang Anda unggah. Dobi mencocokkan 999 resep Cookpad dan dokumen pengetahuan Anda via semantic search.
+            </p>
           </div>
         </div>
-      </div>
 
-      <!-- Dynamic Messages Bubble Container -->
-      <div id="messagesList" class="max-w-3xl mx-auto space-y-3.5 sm:space-y-5"></div>
-
-      <!-- Typing Indicator -->
-      <div id="typingIndicator" class="max-w-3xl mx-auto hidden">
-        <div class="flex items-start gap-2.5 sm:gap-3">
-          <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-dobi-500 to-amber-400 text-white flex items-center justify-center text-xs sm:text-sm font-bold shrink-0 shadow-sm">
-            🍳
+        <div class="border-t border-slate-200 pt-4">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-bold text-[#475569]">Contoh Pertanyaan Cepat</span>
+            <button
+              type="button"
+              onclick="openUploadModal()"
+              class="min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold text-[#c2410c] bg-[#fff7ed] hover:bg-[#ffedd5] border border-[#fed7aa] inline-flex items-center gap-1.5 transition-colors"
+            >
+              <i class="fa-solid fa-paperclip text-[11px]" aria-hidden="true"></i>
+              <span>Upload Buku Resep</span>
+            </button>
           </div>
-          <div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none p-3 sm:p-4 shadow-sm flex items-center gap-2">
-            <span class="text-[11px] sm:text-xs font-semibold text-dobi-600">Dobi AI sedang meracik resep</span>
-            <div class="flex items-center gap-1">
-              <span class="w-1.5 h-1.5 bg-dobi-500 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
-              <span class="w-1.5 h-1.5 bg-dobi-500 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
-              <span class="w-1.5 h-1.5 bg-dobi-500 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onclick="askPresetPrompt('Saya punya sayap ayam, sereh, daun salam, dan koya, enaknya masak apa ya?')"
+              class="min-h-[52px] p-3 rounded-xl border border-[#fed7aa] bg-[#fff7ed] hover:bg-[#ffedd5] hover:border-[#ea580c] text-left transition-colors"
+            >
+              <span class="block text-[11px] font-bold text-[#9a3412] mb-0.5">Bahan di Kulkas</span>
+              <span class="block text-sm font-medium text-[#1e293b]">Sayap ayam, sereh &amp; koya</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="askPresetPrompt('Resep ayam masak merah simple dan bumbunya')"
+              class="min-h-[52px] p-3 rounded-xl border border-[#fed7aa] bg-[#fff7ed] hover:bg-[#ffedd5] hover:border-[#ea580c] text-left transition-colors"
+            >
+              <span class="block text-[11px] font-bold text-[#9a3412] mb-0.5">Olahan Ayam</span>
+              <span class="block text-sm font-medium text-[#1e293b]">Resep ayam masak merah</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="askPresetPrompt('Bagaimana cara membuat Nasi Goreng Spesial ala resto?')"
+              class="min-h-[52px] p-3 rounded-xl border border-[#fed7aa] bg-[#fff7ed] hover:bg-[#ffedd5] hover:border-[#ea580c] text-left transition-colors"
+            >
+              <span class="block text-[11px] font-bold text-[#9a3412] mb-0.5">Hidangan Utama</span>
+              <span class="block text-sm font-medium text-[#1e293b]">Nasi goreng spesial ala resto</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="askPresetPrompt('Punya telur, tahu, dan kecap manis, masak apa yang praktis?')"
+              class="min-h-[52px] p-3 rounded-xl border border-[#fed7aa] bg-[#fff7ed] hover:bg-[#ffedd5] hover:border-[#ea580c] text-left transition-colors"
+            >
+              <span class="block text-[11px] font-bold text-[#9a3412] mb-0.5">Menu Praktis</span>
+              <span class="block text-sm font-medium text-[#1e293b]">Telur, tahu &amp; kecap manis</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dynamic Messages List -->
+      <div id="messagesList" class="max-w-3xl mx-auto space-y-4 sm:space-y-5" aria-live="polite"></div>
+
+      <!-- Loading / Typing Indicator -->
+      <div id="typingIndicator" class="max-w-3xl mx-auto mt-4 hidden" role="status" aria-live="polite">
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#ea580c] to-[#fb923c] text-white flex items-center justify-center shrink-0" aria-hidden="true">
+            <i class="fa-solid fa-fire-burner text-xs"></i>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-2.5 shadow-xs">
+            <span class="text-sm font-medium text-[#475569]">Dobi AI sedang mencari resep &amp; menyusun langkah</span>
+            <div class="flex items-center gap-1" aria-hidden="true">
+              <span class="w-1.5 h-1.5 bg-[#c2410c] rounded-full typing-dot" style="animation-delay: 0ms"></span>
+              <span class="w-1.5 h-1.5 bg-[#c2410c] rounded-full typing-dot" style="animation-delay: 160ms"></span>
+              <span class="w-1.5 h-1.5 bg-[#c2410c] rounded-full typing-dot" style="animation-delay: 320ms"></span>
             </div>
           </div>
         </div>
@@ -327,35 +456,45 @@
 
     </div>
 
-    <!-- Bottom Input Area (Fixed at Bottom, Never Cut Off) -->
-    <div class="shrink-0 w-full border-t border-slate-200/80 bg-white/95 backdrop-blur-md p-2.5 sm:p-4 z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    <!-- Sticky Bottom Chat Composer -->
+    <div class="shrink-0 w-full border-t border-slate-200 bg-white px-3 py-2.5 sm:px-6 sm:py-3.5 z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div class="max-w-3xl mx-auto">
-        <form id="chatForm" onsubmit="handleChatSubmit(event)" class="relative flex items-center gap-2">
-          
-          <div class="relative flex-1">
-            <input 
-              type="text" 
-              id="chatInput" 
-              placeholder="Tulis bahan atau nama masakan..." 
+        <form id="chatForm" onsubmit="handleChatSubmit(event)" class="flex items-end gap-2">
+          <button
+            type="button"
+            id="chatUploadBtn"
+            onclick="openUploadModal()"
+            aria-label="Upload dan kelola dokumen RAG"
+            title="Upload Dokumen (.pdf, .txt, .md)"
+            class="h-11 w-11 sm:h-12 sm:w-12 rounded-xl bg-[#f8fafc] hover:bg-[#fff7ed] text-[#475569] hover:text-[#c2410c] border border-[#8290a2] hover:border-[#ea580c] flex items-center justify-center transition-colors shrink-0"
+          >
+            <i class="fa-solid fa-paperclip text-base" aria-hidden="true"></i>
+          </button>
+
+          <div class="flex-1 min-w-0">
+            <label for="chatInput" class="sr-only">Cari resep atau bahan masakan</label>
+            <textarea
+              id="chatInput"
+              rows="1"
+              placeholder="Cari resep / bahan..."
               autocomplete="off"
-              class="w-full bg-slate-50 border border-slate-200 focus:border-dobi-500 focus:bg-white text-slate-800 text-sm sm:text-sm rounded-2xl pl-3.5 sm:pl-4 pr-10 py-2.5 sm:py-3.5 outline-none transition-all duration-200 shadow-inner placeholder:text-slate-400"
-            />
-            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300">
-              <i class="fa-solid fa-utensils text-xs"></i>
-            </span>
+              class="block w-full h-[44px] sm:h-[48px] min-h-[44px] sm:min-h-[48px] max-h-32 resize-none bg-[#f8fafc] border border-[#8290a2] focus:border-[#c2410c] focus:bg-white text-[#1e293b] text-sm sm:text-[15px] leading-snug rounded-xl px-3.5 py-[9px] sm:py-3 transition-colors placeholder:text-[#475569] placeholder:whitespace-nowrap"
+            ></textarea>
           </div>
 
-          <button 
-            type="submit" 
-            id="sendBtn" 
-            class="h-10 w-10 sm:h-12 sm:w-12 rounded-2xl bg-gradient-to-tr from-dobi-500 to-dobi-600 hover:from-dobi-600 hover:to-dobi-700 text-white font-semibold flex items-center justify-center shadow-md shadow-dobi-500/25 transition-all duration-150 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+          <button
+            type="submit"
+            id="sendBtn"
+            aria-label="Kirim pesan"
+            title="Kirim (Enter)"
+            class="h-11 w-11 sm:h-12 sm:w-12 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] active:scale-[0.98] text-white flex items-center justify-center transition-colors disabled:opacity-50 shrink-0"
           >
-            <i class="fa-solid fa-paper-plane text-xs sm:text-sm"></i>
+            <i class="fa-solid fa-paper-plane text-sm" aria-hidden="true"></i>
           </button>
         </form>
 
-        <p class="text-[9px] sm:text-[10px] text-center text-slate-400 mt-1.5 font-medium">
-          Dobi AI memadukan OpenSearch Vector DB (999 Resep) dan LLM Llama 3.2 3B untuk hasil akurat.
+        <p class="text-[11px] text-center text-[#475569] mt-1.5 hidden sm:block">
+          Dobi AI memadukan OpenSearch Vector DB (999 Resep) dan LLM Llama 3.2 3B. Tekan <kbd class="px-1 py-0.5 bg-slate-100 border border-slate-300 rounded text-[10px] font-semibold">Enter</kbd> untuk kirim.
         </p>
       </div>
     </div>
@@ -363,50 +502,78 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- MODAL: INFO ARSITEKTUR & CARA KERJA -->
+  <!-- MODAL: UPLOAD & KELOLA DOKUMEN RAG                                    -->
   <!-- ===================================================================== -->
-  <div id="infoModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-100 animate-in fade-in zoom-in duration-200">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl bg-orange-100 text-dobi-600 flex items-center justify-center text-sm">
-            <i class="fa-solid fa-brain"></i>
+  <div
+    id="uploadModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="uploadModalTitle"
+    onclick="if(event.target === this) closeUploadModal()"
+    class="fixed inset-0 z-50 bg-slate-900/50 hidden flex items-center justify-center p-3 sm:p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-slate-200 max-h-[90dvh] flex flex-col">
+      <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-slate-200 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-[#ffedd5] border border-[#fed7aa] text-[#c2410c] flex items-center justify-center shrink-0" aria-hidden="true">
+            <i class="fa-solid fa-cloud-arrow-up text-base"></i>
           </div>
-          <h3 class="font-bold text-slate-800 text-sm sm:text-base">Arsitektur & Cara Kerja Dobi AI</h3>
+          <div class="min-w-0">
+            <h3 id="uploadModalTitle" class="font-bold text-[#1e293b] text-base leading-tight">Upload &amp; Kelola Dokumen RAG</h3>
+            <p class="text-xs text-[#475569] mt-0.5">Otomatis dipecah per 1500 karakter &amp; diindeks ke OpenSearch</p>
+          </div>
         </div>
-        <button onclick="closeInfoModal()" class="text-slate-400 hover:text-slate-600 p-1">
-          <i class="fa-solid fa-xmark text-lg"></i>
+        <button
+          type="button"
+          id="closeUploadModalBtn"
+          onclick="closeUploadModal()"
+          aria-label="Tutup dialog upload"
+          class="w-11 h-11 rounded-xl text-[#475569] hover:text-[#1e293b] hover:bg-slate-100 flex items-center justify-center transition-colors shrink-0"
+        >
+          <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
         </button>
       </div>
 
-      <div class="py-3.5 space-y-3 text-xs text-slate-600 leading-relaxed max-h-[60vh] overflow-y-auto">
-        <div class="p-3 bg-orange-50/70 border border-orange-100 rounded-2xl">
-          <p class="font-bold text-dobi-800 mb-1 flex items-center gap-1.5">
-            <i class="fa-solid fa-database text-dobi-500"></i>
-            1. Vector Database OpenSearch (999 Resep Cookpad)
-          </p>
-          <p>Seluruh 999 resep masakan telah diekstrak dan di-embed menjadi vektor 768 dimensi menggunakan <code>nomic-embed-text</code> di OpenSearch k-NN.</p>
-        </div>
+      <div class="py-4 space-y-4 overflow-y-auto flex-1 min-h-0">
+        <input type="file" id="docUploadInput" accept=".pdf,.txt,.md" class="hidden" onchange="handleDocumentUpload(this.files[0]); this.value='';" />
 
-        <div class="p-3 bg-slate-50 border border-slate-100 rounded-2xl">
-          <p class="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
-            <i class="fa-solid fa-magnifying-glass text-slate-500"></i>
-            2. Semantic Search (Pencarian Berdasarkan Makna)
-          </p>
-          <p>Saat Anda memasukkan daftar bahan, OpenSearch melakukan kalkulasi Cosine Similarity untuk menemukan resep paling cocok dalam hitungan milidetik.</p>
-        </div>
+        <button
+          type="button"
+          id="dropZone"
+          onclick="triggerDocUpload()"
+          ondragover="handleDragOver(event)"
+          ondragleave="handleDragLeave(event)"
+          ondrop="handleFileDrop(event)"
+          class="w-full rounded-xl border-2 border-dashed border-[#8290a2] hover:border-[#ea580c] bg-[#f8fafc] hover:bg-[#fff7ed] p-5 sm:p-6 text-center transition-colors"
+        >
+          <span class="w-11 h-11 rounded-xl bg-white border border-slate-200 text-[#c2410c] flex items-center justify-center mx-auto mb-2.5 text-lg" aria-hidden="true">
+            <i class="fa-solid fa-file-arrow-up"></i>
+          </span>
+          <span class="block text-sm font-semibold text-[#1e293b]">
+            Pilih file atau tarik &amp; lepas ke area ini
+          </span>
+          <span class="block text-xs text-[#475569] mt-1">
+            Format didukung: <span class="font-semibold text-[#c2410c]">.pdf</span>, <span class="font-semibold text-[#c2410c]">.txt</span>, <span class="font-semibold text-[#c2410c]">.md</span>
+          </span>
+        </button>
 
-        <div class="p-3 bg-slate-50 border border-slate-100 rounded-2xl">
-          <p class="font-bold text-slate-800 mb-1 flex items-center gap-1.5">
-            <i class="fa-solid fa-microchip text-slate-500"></i>
-            3. Generasi Bahasa Alami (Llama 3.2 3B)
-          </p>
-          <p>Resep hasil pencarian disuntikkan ke Llama 3.2 3B untuk dirangkum menjadi panduan memasak yang jelas, ramah, dan bebas halusinasi.</p>
+        <div id="modalUploadStatus" class="hidden text-xs px-3.5 py-2.5 rounded-xl border" role="status" aria-live="polite"></div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-[#1e293b]">Dokumen di Knowledge Base</span>
+            <span id="modalChunkCount" class="text-xs font-semibold bg-[#ffedd5] text-[#9a3412] px-2.5 py-0.5 rounded-md border border-[#fed7aa]">0 chunk</span>
+          </div>
+          <div id="modalDocsList" class="space-y-2 max-h-52 overflow-y-auto pr-0.5"></div>
         </div>
       </div>
 
-      <div class="pt-3 border-t border-slate-100 flex justify-end">
-        <button onclick="closeInfoModal()" class="px-4 py-2 bg-dobi-500 hover:bg-dobi-600 text-white font-semibold text-xs rounded-xl transition-colors">
+      <div class="pt-3 border-t border-slate-200 flex justify-end shrink-0">
+        <button
+          type="button"
+          onclick="closeUploadModal()"
+          class="min-h-[44px] px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#1e293b] font-semibold text-sm transition-colors"
+        >
           Tutup
         </button>
       </div>
@@ -414,10 +581,67 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- JAVASCRIPT: FRONTEND + DYNAMIC CHAT HISTORY (LOCALSTORAGE) -->
+  <!-- MODAL: ARSITEKTUR & CARA KERJA RAG                                    -->
+  <!-- ===================================================================== -->
+  <div
+    id="infoModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="infoModalTitle"
+    onclick="if(event.target === this) closeInfoModal()"
+    class="fixed inset-0 z-50 bg-slate-900/50 hidden flex items-center justify-center p-3 sm:p-4"
+  >
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-slate-200 max-h-[90dvh] flex flex-col">
+      <div class="flex items-center justify-between gap-3 pb-3.5 border-b border-slate-200 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#ffedd5] border border-[#fed7aa] text-[#c2410c] flex items-center justify-center" aria-hidden="true">
+            <i class="fa-solid fa-layer-group text-base"></i>
+          </div>
+          <h3 id="infoModalTitle" class="font-bold text-[#1e293b] text-base">Arsitektur RAG Dobi AI</h3>
+        </div>
+        <button
+          type="button"
+          onclick="closeInfoModal()"
+          aria-label="Tutup dialog informasi"
+          class="w-11 h-11 rounded-xl text-[#475569] hover:text-[#1e293b] hover:bg-slate-100 flex items-center justify-center transition-colors"
+        >
+          <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="py-4 space-y-3 text-sm text-[#475569] leading-relaxed overflow-y-auto">
+        <div class="p-3.5 bg-[#fff7ed] border border-[#fed7aa] rounded-xl">
+          <p class="font-bold text-[#9a3412] mb-1">1. OpenSearch Vector Database</p>
+          <p class="text-xs text-[#1e293b]">Menyimpan 999 resep Cookpad pada index <code>recipes-index</code> dan dokumen upload pada <code>kb-documents</code> dalam vektor 768 dimensi (<code>nomic-embed-text</code>).</p>
+        </div>
+
+        <div class="p-3.5 bg-[#f8fafc] border border-slate-200 rounded-xl">
+          <p class="font-bold text-[#1e293b] mb-1">2. Semantic Search k-NN</p>
+          <p class="text-xs text-[#475569]">Pertanyaan Anda diubah menjadi vektor lalu dicari dengan Cosine Similarity untuk mengambil resep atau potongan dokumen paling relevan.</p>
+        </div>
+
+        <div class="p-3.5 bg-[#f8fafc] border border-slate-200 rounded-xl">
+          <p class="font-bold text-[#1e293b] mb-1">3. Generasi Jawaban (Llama 3.2 3B)</p>
+          <p class="text-xs text-[#475569]">Konteks hasil retrieval disuntikkan ke Llama 3.2 3B via Ollama Chat API agar takaran bahan dan langkah memasak tetap akurat.</p>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 flex justify-end shrink-0">
+        <button
+          type="button"
+          onclick="closeInfoModal()"
+          class="min-h-[44px] px-5 py-2 bg-[#c2410c] hover:bg-[#9a3412] text-white font-semibold text-sm rounded-xl transition-colors"
+        >
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT                                                            -->
   <!-- ===================================================================== -->
   <script>
-    // DOM Elements
     const chatInput = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendBtn');
     const messagesList = document.getElementById('messagesList');
@@ -426,71 +650,125 @@
     const welcomeCard = document.getElementById('welcomeCard');
     const sidebar = document.getElementById('sidebar');
     const mobileOverlay = document.getElementById('mobileOverlay');
+    const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
     const historyList = document.getElementById('historyList');
 
-    // Storage Key
     const STORAGE_KEY = 'dobi_ai_chat_sessions_v1';
+    const DESKTOP_BP = 1024;
     let currentSessionId = null;
+    let lastFocusedElement = null;
 
-    // --- SIDEBAR TOGGLE (RESPONSIVE: MOBILE & DESKTOP) ---
+    function autoResizeInput() {
+      chatInput.style.height = 'auto';
+      const next = Math.min(chatInput.scrollHeight, 128);
+      chatInput.style.height = next + 'px';
+    }
+
+    chatInput.addEventListener('input', autoResizeInput);
+
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleChatSubmit(e);
+      }
+    });
+
+    chatInput.addEventListener('focus', () => {
+      if (window.innerWidth < DESKTOP_BP) {
+        setTimeout(() => {
+          chatInput.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }, 200);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const uploadModal = document.getElementById('uploadModal');
+      const infoModal = document.getElementById('infoModal');
+      if (uploadModal && !uploadModal.classList.contains('hidden')) {
+        closeUploadModal();
+        return;
+      }
+      if (infoModal && !infoModal.classList.contains('hidden')) {
+        closeInfoModal();
+        return;
+      }
+      if (window.innerWidth < DESKTOP_BP && !sidebar.classList.contains('-translate-x-full')) {
+        toggleSidebar(false);
+        sidebarToggleBtn.focus();
+      }
+    });
+
+    function updateSidebarAria(isOpen) {
+      if (sidebarToggleBtn) {
+        sidebarToggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+    }
+
     function toggleSidebar(forceState) {
-      const isMobile = window.innerWidth < 768;
+      const isCompact = window.innerWidth < DESKTOP_BP;
 
-      if (isMobile) {
-        // Mobile Drawer Toggle
+      if (isCompact) {
         const isOpen = !sidebar.classList.contains('-translate-x-full');
         const shouldOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
 
         if (shouldOpen) {
           sidebar.classList.remove('-translate-x-full');
           mobileOverlay.classList.remove('hidden');
+          updateSidebarAria(true);
         } else {
           sidebar.classList.add('-translate-x-full');
           mobileOverlay.classList.add('hidden');
+          updateSidebarAria(false);
         }
       } else {
-        // Desktop Collapsible Toggle
         const isCollapsed = sidebar.classList.contains('sidebar-collapsed');
-        const shouldCollapse = typeof forceState === 'boolean' ? !forceState : !isCollapsed;
+        const shouldExpand = typeof forceState === 'boolean' ? forceState : isCollapsed;
 
-        if (shouldCollapse) {
-          sidebar.classList.add('sidebar-collapsed');
-          localStorage.setItem('dobi_sidebar_collapsed', 'true');
-        } else {
+        if (shouldExpand) {
           sidebar.classList.remove('sidebar-collapsed');
           localStorage.setItem('dobi_sidebar_collapsed', 'false');
+          updateSidebarAria(true);
+        } else {
+          sidebar.classList.add('sidebar-collapsed');
+          localStorage.setItem('dobi_sidebar_collapsed', 'true');
+          updateSidebarAria(false);
         }
       }
     }
 
-    // Restore desktop sidebar state on load
     window.addEventListener('DOMContentLoaded', () => {
-      if (window.innerWidth >= 768) {
-        if (localStorage.getItem('dobi_sidebar_collapsed') === 'true') {
-          sidebar.classList.add('sidebar-collapsed');
-        }
+      if (window.innerWidth >= DESKTOP_BP) {
+        const collapsed = localStorage.getItem('dobi_sidebar_collapsed') === 'true';
+        if (collapsed) sidebar.classList.add('sidebar-collapsed');
+        updateSidebarAria(!collapsed);
+      } else {
+        updateSidebarAria(false);
       }
       initChatSessions();
     });
 
-    // Handle screen resize smoothly
     window.addEventListener('resize', () => {
-      if (window.innerWidth >= 768) {
+      if (window.innerWidth >= DESKTOP_BP) {
         mobileOverlay.classList.add('hidden');
         sidebar.classList.remove('-translate-x-full');
+        const collapsed = localStorage.getItem('dobi_sidebar_collapsed') === 'true';
+        sidebar.classList.toggle('sidebar-collapsed', collapsed);
+        updateSidebarAria(!collapsed);
       } else {
         sidebar.classList.remove('sidebar-collapsed');
-        sidebar.classList.add('-translate-x-full');
+        if (mobileOverlay.classList.contains('hidden')) {
+          sidebar.classList.add('-translate-x-full');
+          updateSidebarAria(false);
+        }
       }
     });
 
-    // --- DYNAMIC CHAT SESSIONS VIA LOCALSTORAGE ---
     function getSessions() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         return raw ? JSON.parse(raw) : [];
       } catch (e) {
-        console.error('Error reading localStorage sessions:', e);
         return [];
       }
     }
@@ -506,7 +784,6 @@
     function initChatSessions() {
       const sessions = getSessions();
       renderHistoryList(sessions);
-
       if (sessions.length > 0) {
         loadSession(sessions[0].id);
       } else {
@@ -517,10 +794,10 @@
     function renderHistoryList(sessions) {
       if (!sessions || sessions.length === 0) {
         historyList.innerHTML = `
-          <div class="text-center py-6 px-2 text-slate-400">
-            <i class="fa-regular fa-comments text-xl text-slate-300 mb-1.5"></i>
-            <p class="text-xs font-medium">Belum ada riwayat</p>
-            <p class="text-[10px] text-slate-400 mt-0.5">Tanyakan resep untuk memulai!</p>
+          <div class="text-center py-8 px-3 border border-dashed border-slate-200 rounded-xl bg-[#f8fafc]">
+            <i class="fa-regular fa-comments text-lg text-[#475569] mb-1.5" aria-hidden="true"></i>
+            <p class="text-xs font-semibold text-[#1e293b]">Belum ada riwayat</p>
+            <p class="text-xs text-[#475569] mt-0.5">Mulai tanyakan resep di chat.</p>
           </div>
         `;
         return;
@@ -528,24 +805,34 @@
 
       historyList.innerHTML = sessions.map(session => {
         const isActive = session.id === currentSessionId;
-        const activeBg = isActive 
-          ? 'bg-orange-50 border-dobi-300 text-dobi-700 shadow-xs' 
-          : 'hover:bg-slate-50 border-transparent text-slate-600 hover:text-slate-800';
+        const rowStyle = isActive
+          ? 'bg-[#fff7ed] border-[#ea580c] text-[#1e293b]'
+          : 'bg-white hover:bg-slate-50 border-slate-200 text-[#1e293b]';
 
         return `
-          <div class="group relative flex items-center justify-between p-2 rounded-xl border ${activeBg} transition-all duration-150 cursor-pointer">
-            <div onclick="loadSession('${session.id}')" class="flex items-center gap-2 overflow-hidden flex-1 min-w-0 pr-1.5">
-              <span class="w-5 h-5 rounded-md ${isActive ? 'bg-dobi-500 text-white' : 'bg-slate-100 text-slate-400 group-hover:bg-orange-100 group-hover:text-dobi-600'} flex items-center justify-center text-[9px] shrink-0 transition-colors">
+          <div class="group flex items-center gap-1 rounded-xl border ${rowStyle} transition-colors">
+            <button
+              type="button"
+              onclick="loadSession('${escapeHtml(session.id)}')"
+              aria-current="${isActive ? 'true' : 'false'}"
+              class="flex-1 min-w-0 min-h-[44px] flex items-center gap-2.5 px-2.5 py-2 text-left rounded-l-xl"
+            >
+              <span class="w-6 h-6 rounded-lg ${isActive ? 'bg-[#ea580c] text-white' : 'bg-slate-100 text-[#475569] group-hover:bg-[#ffedd5] group-hover:text-[#c2410c]'} flex items-center justify-center text-[10px] shrink-0 transition-colors" aria-hidden="true">
                 <i class="fa-solid fa-utensils"></i>
               </span>
-              <div class="overflow-hidden min-w-0 flex-1">
-                <p class="text-[11px] sm:text-xs font-semibold truncate leading-tight">${escapeHtml(session.title)}</p>
-                <span class="text-[9px] text-slate-400 font-normal">${formatDate(session.updatedAt || session.createdAt)}</span>
-              </div>
-            </div>
-            
-            <button onclick="deleteSession('${session.id}', event)" title="Hapus obrolan ini" class="opacity-60 sm:opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 rounded transition-opacity shrink-0">
-              <i class="fa-regular fa-trash-can text-xs"></i>
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs font-semibold truncate">${escapeHtml(session.title)}</span>
+                <span class="block text-[11px] text-[#475569]">${formatDate(session.updatedAt || session.createdAt)}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onclick="deleteSession('${escapeHtml(session.id)}', event)"
+              aria-label="Hapus obrolan ${escapeHtml(session.title)}"
+              title="Hapus obrolan ini"
+              class="w-10 h-11 mr-0.5 rounded-lg text-[#475569] hover:text-[#b91c1c] hover:bg-red-50 flex items-center justify-center transition-colors shrink-0"
+            >
+              <i class="fa-regular fa-trash-can text-xs" aria-hidden="true"></i>
             </button>
           </div>
         `;
@@ -557,11 +844,12 @@
       messagesList.innerHTML = '';
       if (welcomeCard) welcomeCard.classList.remove('hidden');
       chatInput.value = '';
+      autoResizeInput();
       chatInput.focus();
 
       renderHistoryList(getSessions());
 
-      if (window.innerWidth < 768) {
+      if (window.innerWidth < DESKTOP_BP) {
         toggleSidebar(false);
       }
     }
@@ -586,7 +874,7 @@
       renderHistoryList(sessions);
       scrollToBottom();
 
-      if (window.innerWidth < 768) {
+      if (window.innerWidth < DESKTOP_BP) {
         toggleSidebar(false);
       }
     }
@@ -602,7 +890,7 @@
 
         session = {
           id: newId,
-          title: userText.slice(0, 28) + (userText.length > 28 ? '...' : ''),
+          title: userText.slice(0, 30) + (userText.length > 30 ? '...' : ''),
           createdAt: Date.now(),
           updatedAt: Date.now(),
           messages: []
@@ -630,7 +918,6 @@
       });
 
       sessions.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-
       saveSessions(sessions);
       renderHistoryList(sessions);
     }
@@ -638,8 +925,7 @@
     function deleteSession(sessionId, event) {
       if (event) event.stopPropagation();
 
-      let sessions = getSessions();
-      sessions = sessions.filter(s => s.id !== sessionId);
+      let sessions = getSessions().filter(s => s.id !== sessionId);
       saveSessions(sessions);
 
       if (currentSessionId === sessionId) {
@@ -654,7 +940,7 @@
     }
 
     function clearAllHistory() {
-      if (!confirm('Apakah kamu yakin ingin menghapus seluruh riwayat percakapan?')) return;
+      if (!confirm('Hapus seluruh riwayat obrolan yang tersimpan?')) return;
       localStorage.removeItem(STORAGE_KEY);
       startNewChat();
     }
@@ -666,8 +952,7 @@
     }
 
     function getCurrentTime() {
-      const now = new Date();
-      return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
 
     function scrollToBottom() {
@@ -679,24 +964,30 @@
 
     function askPresetPrompt(prompt) {
       chatInput.value = prompt;
+      autoResizeInput();
       handleChatSubmit(new Event('submit'));
     }
 
     function showInfoModal() {
-      document.getElementById('infoModal').classList.remove('hidden');
+      lastFocusedElement = document.activeElement;
+      const modal = document.getElementById('infoModal');
+      if (modal) modal.classList.remove('hidden');
     }
 
     function closeInfoModal() {
-      document.getElementById('infoModal').classList.add('hidden');
+      const modal = document.getElementById('infoModal');
+      if (modal) modal.classList.add('hidden');
+      if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+        lastFocusedElement.focus();
+      }
     }
 
     function renderMarkdown(text) {
       if (!text) return '';
       try {
-        return marked.parse(text);
-      } catch (e) {
-        return text.replace(/\n/g, '<br/>');
-      }
+        if (window.marked) return window.marked.parse(text);
+      } catch (e) {}
+      return escapeHtml(text).replace(/\n/g, '<br/>');
     }
 
     function escapeHtml(text) {
@@ -705,18 +996,31 @@
       return div.innerHTML;
     }
 
-    // --- RENDER MESSAGE BUBBLES ---
+    async function copyReplyText(btn) {
+      const rawText = btn.getAttribute('data-copy-text') || '';
+      const labelEl = btn.querySelector('.copy-label');
+      try {
+        await navigator.clipboard.writeText(rawText);
+        if (labelEl) labelEl.textContent = 'Tersalin';
+        setTimeout(() => {
+          if (labelEl) labelEl.textContent = 'Salin';
+        }, 1800);
+      } catch (e) {
+        if (labelEl) labelEl.textContent = 'Gagal';
+      }
+    }
+
     function renderUserBubble(text, time) {
       if (welcomeCard) welcomeCard.classList.add('hidden');
 
       const msgDiv = document.createElement('div');
-      msgDiv.className = 'flex items-start justify-end gap-2 sm:gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200';
+      msgDiv.className = 'flex items-start justify-end gap-2.5 sm:gap-3';
       msgDiv.innerHTML = `
-        <div class="max-w-[85%] sm:max-w-[75%] bg-gradient-to-tr from-dobi-500 to-orange-500 text-white rounded-2xl rounded-tr-none px-3.5 sm:px-4 py-2 sm:py-2.5 shadow-md shadow-dobi-500/15">
-          <p class="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(text)}</p>
-          <span class="block text-[9px] text-orange-200 text-right mt-1 font-medium">${time || getCurrentTime()}</span>
+        <div class="max-w-[85%] sm:max-w-[75%] bg-[#c2410c] text-white rounded-2xl rounded-tr-sm px-4 py-2.5 shadow-xs">
+          <p class="text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap">${escapeHtml(text)}</p>
+          <span class="block text-[11px] text-orange-100 text-right mt-1 font-medium">${escapeHtml(time || getCurrentTime())}</span>
         </div>
-        <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] sm:text-xs font-bold shrink-0 shadow-sm">
+        <div class="w-8 h-8 rounded-xl bg-slate-200 text-[#1e293b] flex items-center justify-center text-xs font-bold shrink-0" aria-hidden="true">
           <i class="fa-solid fa-user"></i>
         </div>
       `;
@@ -725,59 +1029,96 @@
 
     function renderAssistantBubble(reply, retrievedRecipe, source, contextUsed, url, score, time) {
       const msgDiv = document.createElement('div');
-      msgDiv.className = 'flex items-start gap-2 sm:gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200';
+      msgDiv.className = 'flex items-start gap-2.5 sm:gap-3';
 
       let ragBadgeHtml = '';
       if (contextUsed && retrievedRecipe) {
-        const scoreBadge = score ? `<span class="text-[9px] text-orange-600 bg-orange-200/60 px-1.5 py-0.5 rounded font-mono font-bold">${(score * 100).toFixed(0)}% Cocok</span>` : '';
-        const urlBtn = url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[9px] text-dobi-700 hover:text-white bg-white hover:bg-dobi-600 border border-orange-300 px-2 py-0.5 rounded-full font-bold transition-all shadow-xs"><i class="fa-solid fa-arrow-up-right-from-square text-[8px]"></i> Cookpad</a>` : '';
-        
+        const scoreBadge = score ? `<span class="text-[11px] text-[#9a3412] bg-[#ffedd5] px-2 py-0.5 rounded font-bold">${(score * 100).toFixed(0)}% Cocok</span>` : '';
+        const urlBtn = url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-[#c2410c] hover:text-white bg-white hover:bg-[#c2410c] border border-[#fdba74] px-2.5 py-0.5 rounded-md font-semibold transition-colors"><i class="fa-solid fa-arrow-up-right-from-square text-[10px]" aria-hidden="true"></i> Sumber Cookpad</a>` : '';
+
         ragBadgeHtml = `
-          <div class="flex flex-wrap items-center gap-1.5 bg-orange-100 border border-orange-200 text-dobi-800 text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full mb-2">
-            <i class="fa-solid fa-database text-dobi-600 text-[9px]"></i>
-            <span>RAG: <strong>${escapeHtml(retrievedRecipe)}</strong></span>
+          <div class="flex flex-wrap items-center gap-2 bg-[#fff7ed] border border-[#fed7aa] text-[#9a3412] text-xs font-medium px-3 py-1.5 rounded-xl mb-3">
+            <i class="fa-solid fa-database text-[#c2410c] text-[11px]" aria-hidden="true"></i>
+            <span>RAG: <strong class="font-bold">${escapeHtml(retrievedRecipe)}</strong></span>
             ${scoreBadge}
             ${urlBtn}
           </div>
         `;
-      } else {
+      } else if (source === 'error') {
         ragBadgeHtml = `
-          <div class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 text-slate-600 text-[10px] font-medium px-2 py-0.5 rounded-full mb-1.5">
-            <i class="fa-solid fa-sparkles text-amber-500 text-[9px]"></i>
-            <span>Respon AI Kuliner</span>
+          <div class="inline-flex items-center gap-1.5 bg-red-50 border border-red-200 text-[#b91c1c] text-xs font-semibold px-2.5 py-1 rounded-lg mb-2.5">
+            <i class="fa-solid fa-circle-exclamation text-[11px]" aria-hidden="true"></i>
+            <span>Kendala Koneksi</span>
           </div>
         `;
       }
 
+      const sourceLabel = source === 'guardrail'
+        ? 'Guardrail Dobi AI'
+        : source && source.includes('ollama')
+          ? 'Llama 3.2 3B (Ollama)'
+          : source === 'opensearch_kb'
+            ? 'OpenSearch Knowledge Base'
+            : 'Knowledge Base Lokal';
+
       msgDiv.innerHTML = `
-        <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-dobi-500 to-amber-400 text-white flex items-center justify-center text-xs sm:text-sm font-bold shrink-0 shadow-sm">
-          🍳
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#ea580c] to-[#fb923c] text-white flex items-center justify-center shrink-0" aria-hidden="true">
+          <i class="fa-solid fa-fire-burner text-xs"></i>
         </div>
-        <div class="max-w-[92%] sm:max-w-[82%] bg-white border border-slate-200/80 rounded-2xl rounded-tl-none p-3 sm:p-4 shadow-sm">
+        <div class="flex-1 max-w-[92%] sm:max-w-[85%] bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-3.5 sm:p-5 shadow-xs">
           ${ragBadgeHtml}
-          <div class="prose-dobi text-xs sm:text-sm text-slate-700">
+          <div class="prose-dobi">
             ${renderMarkdown(reply)}
           </div>
-          <div class="flex items-center justify-between border-t border-slate-100 pt-2 mt-2.5 text-[9px] text-slate-400">
-            <span class="flex items-center gap-1">
-              <i class="fa-solid fa-microchip text-[8px] text-dobi-500"></i>
-              Sumber: ${source && source.includes('ollama') ? 'Llama 3.2 3B (Ollama)' : 'OpenSearch Vector DB'}
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 mt-3.5 text-xs text-[#475569]">
+            <span class="inline-flex items-center gap-1.5">
+              <i class="fa-solid fa-microchip text-[11px] text-[#c2410c]" aria-hidden="true"></i>
+              <span>${sourceLabel} &middot; ${escapeHtml(time || getCurrentTime())}</span>
             </span>
-            <span>${time || getCurrentTime()}</span>
+            <button
+              type="button"
+              onclick="copyReplyText(this)"
+              class="copy-btn min-h-[36px] px-2.5 py-1 rounded-lg border border-slate-200 hover:border-[#ea580c] hover:bg-[#fff7ed] text-[#1e293b] font-medium inline-flex items-center gap-1.5 transition-colors"
+            >
+              <i class="fa-regular fa-copy text-[11px]" aria-hidden="true"></i>
+              <span class="copy-label">Salin</span>
+            </button>
           </div>
         </div>
       `;
+
+      const copyBtn = msgDiv.querySelector('.copy-btn');
+      if (copyBtn) copyBtn.setAttribute('data-copy-text', reply || '');
       messagesList.appendChild(msgDiv);
     }
 
-    // --- FORM SUBMIT HANDLER ---
+    function buildChatHistoryMessages(currentUserMessage) {
+      const sessions = getSessions();
+      const session = sessions.find(s => s.id === currentSessionId);
+      const history = [];
+      if (session && Array.isArray(session.messages)) {
+        for (const m of session.messages) {
+          if (m.role === 'user' && m.text) {
+            history.push({ role: 'user', content: m.text });
+          } else if (m.role === 'assistant' && m.reply) {
+            history.push({ role: 'assistant', content: m.reply });
+          }
+        }
+      }
+      history.push({ role: 'user', content: currentUserMessage });
+      return history.slice(-10);
+    }
+
     async function handleChatSubmit(event) {
       if (event) event.preventDefault();
 
       const message = chatInput.value.trim();
       if (!message) return;
 
+      const historyMessages = buildChatHistoryMessages(message);
+
       chatInput.value = '';
+      autoResizeInput();
       chatInput.disabled = true;
       sendBtn.disabled = true;
 
@@ -785,31 +1126,105 @@
       typingIndicator.classList.remove('hidden');
       scrollToBottom();
 
-      try {
-        const response = await fetch('/chat', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ message: message })
-        });
+      let assistantBubble = null;
+      let bubbleProse = null;
+      let fullReply = '';
+      let meta = {
+        retrieved_recipe: null,
+        source: 'ollama_chat',
+        context_used: false,
+        url: null,
+        score: null
+      };
 
-        if (!response.ok) {
-          throw new Error(`HTTP Error: ${response.status}`);
-        }
-
-        const data = await response.json();
-        typingIndicator.classList.add('hidden');
-
-        renderAssistantBubble(data.reply, data.retrieved_recipe, data.source, data.context_used, data.url, data.score, getCurrentTime());
-        
-        saveMessageToCurrentSession(message, data);
-
-      } catch (error) {
-        console.error('Fetch error:', error);
+      const ensureStreamingBubble = () => {
+        if (assistantBubble) return;
         typingIndicator.classList.add('hidden');
         renderAssistantBubble(
-          `Maaf, terjadi kendala saat menghubungi asisten kuliner Dobi AI (${error.message}). Pastikan server FastAPI dan backend berjalan normal.`,
+          '',
+          meta.retrieved_recipe,
+          meta.source,
+          meta.context_used,
+          meta.url,
+          meta.score,
+          getCurrentTime()
+        );
+        assistantBubble = messagesList.lastElementChild;
+        bubbleProse = assistantBubble ? assistantBubble.querySelector('.prose-dobi') : null;
+      };
+
+      try {
+        const response = await fetch('/chat/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: historyMessages, search_method: 'hybrid' })
+        });
+
+        if (!response.ok || !response.body) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line) continue;
+            let evt;
+            try {
+              evt = JSON.parse(line);
+            } catch (e) {
+              continue;
+            }
+            if (evt.type === 'meta') {
+              meta = {
+                retrieved_recipe: evt.retrieved_recipe || null,
+                source: evt.source || 'ollama_chat',
+                context_used: Boolean(evt.context_used),
+                url: evt.url || null,
+                score: evt.score ?? null
+              };
+              ensureStreamingBubble();
+            } else if (evt.type === 'token' && evt.content) {
+              ensureStreamingBubble();
+              fullReply += evt.content;
+              if (bubbleProse) bubbleProse.innerHTML = renderMarkdown(fullReply);
+              scrollToBottom();
+            }
+          }
+        }
+
+        if (buffer.trim()) {
+          try {
+            const evt = JSON.parse(buffer.trim());
+            if (evt.type === 'token' && evt.content) {
+              ensureStreamingBubble();
+              fullReply += evt.content;
+              if (bubbleProse) bubbleProse.innerHTML = renderMarkdown(fullReply);
+            }
+          } catch (e) {}
+        }
+
+        typingIndicator.classList.add('hidden');
+        if (!assistantBubble) {
+          ensureStreamingBubble();
+        }
+        const copyBtn = assistantBubble ? assistantBubble.querySelector('.copy-btn') : null;
+        if (copyBtn) copyBtn.setAttribute('data-copy-text', fullReply);
+
+        saveMessageToCurrentSession(message, { ...meta, reply: fullReply });
+      } catch (error) {
+        typingIndicator.classList.add('hidden');
+        renderAssistantBubble(
+          `Maaf, terjadi kendala saat menghubungi server (${error.message}). Pastikan container backend berjalan normal lalu coba kirim ulang.`,
           null,
           'error',
           false,
@@ -822,6 +1237,243 @@
         sendBtn.disabled = false;
         chatInput.focus();
         scrollToBottom();
+      }
+    }
+
+    function openUploadModal() {
+      lastFocusedElement = document.activeElement;
+      const modal = document.getElementById('uploadModal');
+      if (modal) modal.classList.remove('hidden');
+      loadDocumentsList();
+      const closeBtn = document.getElementById('closeUploadModalBtn');
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function closeUploadModal() {
+      const modal = document.getElementById('uploadModal');
+      if (modal) modal.classList.add('hidden');
+      if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+        lastFocusedElement.focus();
+      }
+    }
+
+    function triggerDocUpload() {
+      const input = document.getElementById('docUploadInput');
+      if (input) input.click();
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const dz = document.getElementById('dropZone');
+      if (dz) dz.classList.add('border-[#ea580c]', 'bg-[#fff7ed]');
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const dz = document.getElementById('dropZone');
+      if (dz) dz.classList.remove('border-[#ea580c]', 'bg-[#fff7ed]');
+    }
+
+    function handleFileDrop(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleDragLeave(e);
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handleDocumentUpload(e.dataTransfer.files[0]);
+      }
+    }
+
+    function getFileIcon(filename) {
+      const lower = filename.toLowerCase();
+      if (lower.endsWith('.pdf')) return '<i class="fa-solid fa-file-pdf text-[#b91c1c]" aria-hidden="true"></i>';
+      if (lower.endsWith('.md')) return '<i class="fa-brands fa-markdown text-[#c2410c]" aria-hidden="true"></i>';
+      if (lower.endsWith('.json')) return '<i class="fa-solid fa-database text-[#c2410c]" aria-hidden="true"></i>';
+      return '<i class="fa-regular fa-file-lines text-[#475569]" aria-hidden="true"></i>';
+    }
+
+    async function loadDocumentsList() {
+      const modalListEl = document.getElementById('modalDocsList');
+      const modalChunkEl = document.getElementById('modalChunkCount');
+      if (modalListEl) {
+        modalListEl.innerHTML = '<p class="text-xs text-[#475569] py-3">Memuat daftar dokumen dari OpenSearch...</p>';
+      }
+
+      try {
+        const res = await fetch('/api/documents');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const totalChunks = data.total_kb_chunks || 0;
+
+        if (modalChunkEl) modalChunkEl.textContent = `${totalChunks} chunk`;
+        if (!modalListEl) return;
+
+        if (!data.files || data.files.length === 0) {
+          modalListEl.innerHTML = '<p class="text-xs text-[#475569] text-center py-4 border border-dashed border-slate-200 rounded-xl">Belum ada dokumen diunggah. Pilih file PDF, TXT, atau MD di atas untuk mulai.</p>';
+          return;
+        }
+
+        modalListEl.innerHTML = data.files.map(f => `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#f8fafc] border border-slate-200">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-base shrink-0">${getFileIcon(f.filename)}</span>
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-[#1e293b] truncate">${escapeHtml(f.filename)}</p>
+                <p class="text-[11px] text-[#475569]">${(f.size_bytes / 1024).toFixed(1)} KB</p>
+              </div>
+            </div>
+            ${f.deletable ? `
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onclick="triggerDocUpdate('${escapeHtml(f.filename)}')"
+                  aria-label="Perbarui dokumen ${escapeHtml(f.filename)}"
+                  title="Ganti / Perbarui Dokumen"
+                  class="w-10 h-10 rounded-xl text-[#475569] hover:text-[#c2410c] hover:bg-[#fff7ed] flex items-center justify-center transition-colors"
+                >
+                  <i class="fa-solid fa-arrows-rotate text-sm" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  onclick="deleteDocument('${escapeHtml(f.filename)}')"
+                  aria-label="Hapus dokumen ${escapeHtml(f.filename)}"
+                  title="Hapus Dokumen"
+                  class="w-10 h-10 rounded-xl text-[#475569] hover:text-[#b91c1c] hover:bg-red-50 flex items-center justify-center transition-colors"
+                >
+                  <i class="fa-regular fa-trash-can text-sm" aria-hidden="true"></i>
+                </button>
+              </div>
+            ` : `
+              <span class="text-[11px] font-semibold bg-slate-200 text-[#1e293b] px-2.5 py-1 rounded-md shrink-0">Bawaan</span>
+            `}
+          </div>
+        `).join('');
+      } catch (e) {
+        if (modalListEl) {
+          modalListEl.innerHTML = `<p class="text-xs text-[#b91c1c] bg-red-50 border border-red-200 rounded-xl p-3">Gagal memuat daftar dokumen (${escapeHtml(e.message)}). Coba tutup dan buka ulang dialog.</p>`;
+        }
+      }
+    }
+
+    function triggerDocUpdate(filename) {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.pdf,.txt,.md';
+      input.onchange = () => {
+        if (input.files && input.files[0]) {
+          updateDocument(filename, input.files[0]);
+        }
+      };
+      input.click();
+    }
+
+    async function updateDocument(filename, file) {
+      if (!file) return;
+      const statusEl = document.getElementById('modalUploadStatus');
+      if (statusEl) {
+        statusEl.className = 'text-xs px-3.5 py-2.5 rounded-xl border bg-[#fff7ed] text-[#9a3412] border-[#fed7aa] flex items-center gap-2';
+        statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>Memperbarui &amp; re-index "${escapeHtml(filename)}"...</span>`;
+      }
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        const res = await fetch(`/api/documents/${encodeURIComponent(filename)}`, {
+          method: 'PUT',
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+        if (statusEl) {
+          statusEl.className = 'text-xs px-3.5 py-2.5 rounded-xl border bg-emerald-50 text-[#065f46] border-emerald-200 flex items-center gap-2';
+          statusEl.innerHTML = `<i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Dokumen <b>${escapeHtml(filename)}</b> berhasil diperbarui (<b>${data.chunks_indexed} chunk</b>).</span>`;
+        }
+        await loadDocumentsList();
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-xs px-3.5 py-2.5 rounded-xl border bg-red-50 text-[#b91c1c] border-red-200 flex items-center gap-2';
+          statusEl.innerHTML = `<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>Gagal memperbarui: ${escapeHtml(err.message)}.</span>`;
+        }
+      }
+    }
+
+    async function deleteDocument(filename) {
+      if (!confirm(`Hapus dokumen "${filename}" dari Knowledge Base?`)) return;
+      const statusEl = document.getElementById('modalUploadStatus');
+      try {
+        const res = await fetch(`/api/documents/${encodeURIComponent(filename)}`, {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+
+        if (statusEl) {
+          statusEl.className = 'text-xs px-3.5 py-2.5 rounded-xl border bg-slate-50 text-[#1e293b] border-slate-200 flex items-center gap-2';
+          statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-[#047857]" aria-hidden="true"></i><span>Dokumen "${escapeHtml(filename)}" berhasil dihapus dari OpenSearch.</span>`;
+        }
+        await loadDocumentsList();
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-xs px-3.5 py-2.5 rounded-xl border bg-red-50 text-[#b91c1c] border-red-200 flex items-center gap-2';
+          statusEl.innerHTML = `<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>Gagal menghapus: ${escapeHtml(err.message)}.</span>`;
+        }
+      }
+    }
+
+    async function handleDocumentUpload(file) {
+      if (!file) return;
+      const statusEl = document.getElementById('modalUploadStatus');
+      const chatBtn = document.getElementById('chatUploadBtn');
+      const dropZone = document.getElementById('dropZone');
+
+      if (statusEl) {
+        statusEl.className = 'text-xs px-3.5 py-2.5 rounded-xl border bg-[#fff7ed] text-[#9a3412] border-[#fed7aa] flex items-center gap-2';
+        statusEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>Mengunggah &amp; memecah chunk "${escapeHtml(file.name)}"...</span>`;
+      }
+      if (chatBtn) chatBtn.disabled = true;
+      if (dropZone) dropZone.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || `HTTP ${res.status}`);
+        }
+
+        if (statusEl) {
+          statusEl.className = 'text-xs px-3.5 py-2.5 rounded-xl border bg-emerald-50 text-[#065f46] border-emerald-200 flex items-center gap-2';
+          statusEl.innerHTML = `<i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Berhasil! <b>${escapeHtml(data.filename)}</b> dipecah menjadi <b>${data.chunks_indexed} chunk</b>.</span>`;
+        }
+
+        await loadDocumentsList();
+
+        if (welcomeCard) welcomeCard.classList.add('hidden');
+        renderAssistantBubble(
+          `Dokumen **${data.filename}** berhasil diunggah, dipecah menjadi **${data.chunks_indexed} chunk**, dan disimpan ke OpenSearch Vector DB.\n\nSekarang Anda bisa langsung menanyakan isi dokumen atau resep dari file tersebut di chat ini.`,
+          `Upload: ${data.filename}`,
+          'opensearch_kb',
+          true,
+          null,
+          1.0,
+          getCurrentTime()
+        );
+        scrollToBottom();
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-xs px-3.5 py-2.5 rounded-xl border bg-red-50 text-[#b91c1c] border-red-200 flex items-center gap-2';
+          statusEl.innerHTML = `<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i><span>Gagal mengunggah: ${escapeHtml(err.message)}. Pastikan file berformat PDF, TXT, atau MD dengan teks yang dapat dibaca.</span>`;
+        }
+      } finally {
+        if (chatBtn) chatBtn.disabled = false;
+        if (dropZone) dropZone.disabled = false;
       }
     }
   </script>
