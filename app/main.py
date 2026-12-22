@@ -16,6 +16,7 @@ from app.observability import get_langfuse
 from app.vector_store import VectorStore
 from app.system_prompt import (
     SYSTEM_PROMPT_DOBI,
+    SYSTEM_PROMPT_DOBI_NO_RAG,
     RECIPES_DATABASE,
     OFF_TOPIC_REFUSAL,
     is_greeting_or_chitchat,
@@ -149,10 +150,12 @@ def retrieve_recipe_rag(user_query: str) -> Optional[Dict[str, Any]]:
 class ChatRequest(BaseModel):
     message: str
     search_method: Literal["vector", "bm25", "hybrid"] = "hybrid"
+    use_rag: bool = True
 
 class ChatStreamRequest(BaseModel):
     messages: List[Dict[str, Any]] = []
     search_method: Literal["vector", "bm25", "hybrid"] = "hybrid"
+    use_rag: bool = True
 
 class ChatResponse(BaseModel):
     reply: str
@@ -162,6 +165,7 @@ class ChatResponse(BaseModel):
     url: Optional[str] = None
     score: Optional[float] = None
     search_method: str = "hybrid"
+    use_rag: bool = True
 
 # ==============================================================================
 # ROUTES & ENDPOINTS
@@ -571,11 +575,28 @@ async def chat_endpoint(payload: ChatRequest):
             url=None,
             score=None,
             search_method=payload.search_method,
+            use_rag=payload.use_rag,
         )
 
-    ctx = _build_chat_context(user_query, search_method=payload.search_method)
+    if payload.use_rag:
+        ctx = _build_chat_context(user_query, search_method=payload.search_method)
+        active_prompt = SYSTEM_PROMPT_DOBI
+    else:
+        ctx = {
+            "matched_recipe": None,
+            "kb_chunks": [],
+            "prioritize_kb": False,
+            "context_used": False,
+            "retrieved_recipe": None,
+            "url": None,
+            "score": None,
+            "user_content": user_query,
+            "search_method": payload.search_method,
+        }
+        active_prompt = SYSTEM_PROMPT_DOBI_NO_RAG
+
     messages = [
-        {"role": "system", "content": SYSTEM_PROMPT_DOBI},
+        {"role": "system", "content": active_prompt},
         {"role": "user", "content": ctx["user_content"]},
     ]
 
@@ -611,6 +632,7 @@ async def chat_endpoint(payload: ChatRequest):
                 url=ctx["url"],
                 score=ctx["score"],
                 search_method=ctx["search_method"],
+                use_rag=payload.use_rag,
             )
         else:
             fallback_text = generate_local_fallback_response(
@@ -626,6 +648,7 @@ async def chat_endpoint(payload: ChatRequest):
                 url=ctx["url"],
                 score=ctx["score"],
                 search_method=ctx["search_method"],
+                use_rag=payload.use_rag,
             )
 
     except requests.exceptions.RequestException:
@@ -642,6 +665,7 @@ async def chat_endpoint(payload: ChatRequest):
             url=ctx["url"],
             score=ctx["score"],
             search_method=ctx["search_method"],
+            use_rag=payload.use_rag,
         )
 
 @app.post("/chat/stream")
@@ -666,8 +690,12 @@ async def chat_stream_endpoint(payload: ChatStreamRequest):
     if not is_query_allowed(user_query):
         lf = get_langfuse()
         if lf:
-            t = lf.trace(name="chat_stream", input=user_query, metadata={"search_method": payload.search_method})
-            t.update(output=OFF_TOPIC_REFUSAL, metadata={"source": "guardrail"})
+            t = lf.trace(
+                name="chat_stream",
+                input=user_query,
+                metadata={"search_method": payload.search_method, "use_rag": payload.use_rag},
+            )
+            t.update(output=OFF_TOPIC_REFUSAL, metadata={"source": "guardrail", "use_rag": payload.use_rag})
             lf.flush()
         async def guardrail_stream():
             yield json.dumps({
@@ -677,6 +705,7 @@ async def chat_stream_endpoint(payload: ChatStreamRequest):
                 "url": None,
                 "score": None,
                 "search_method": payload.search_method,
+                "use_rag": payload.use_rag,
                 "source": "guardrail",
             }) + "\n"
             yield json.dumps({"type": "token", "content": OFF_TOPIC_REFUSAL}) + "\n"
@@ -687,7 +716,7 @@ async def chat_stream_endpoint(payload: ChatStreamRequest):
     trace = lf.trace(
         name="chat_stream",
         input=user_query,
-        metadata={"search_method": payload.search_method},
+        metadata={"search_method": payload.search_method, "use_rag": payload.use_rag},
     ) if lf else None
 
     # Windowing riwayat multi-turn (maksimal 10 pesan terakhir, sesuai Module 8).
@@ -699,10 +728,12 @@ async def chat_stream_endpoint(payload: ChatStreamRequest):
         if role in ("user", "assistant") and content:
             history_messages.append({"role": role, "content": content})
 
-    # Pada pertanyaan lanjutan/modifikasi resep (mis. "kalau dagingnya diganti sapi?"),
-    # jangan tarik chunk RAG baru supaya konteks resep di riwayat obrolan tidak tertimpa.
-    rag_span = trace.span(name="rag_retrieval", input={"query": user_query, "search_method": payload.search_method}) if trace else None
-    if is_followup_question(user_query, history_messages):
+    # Lewati RAG jika mode Chatbot Biasa (use_rag=False) atau pertanyaan lanjutan/modifikasi resep.
+    rag_span = trace.span(
+        name="rag_retrieval",
+        input={"query": user_query, "search_method": payload.search_method, "use_rag": payload.use_rag},
+    ) if trace else None
+    if not payload.use_rag:
         ctx = {
             "matched_recipe": None,
             "kb_chunks": [],
@@ -714,10 +745,27 @@ async def chat_stream_endpoint(payload: ChatStreamRequest):
             "user_content": user_query,
             "search_method": payload.search_method,
         }
+        active_prompt = SYSTEM_PROMPT_DOBI_NO_RAG
+        if rag_span:
+            rag_span.end(output={"skipped": True, "reason": "use_rag_false"})
+    elif is_followup_question(user_query, history_messages):
+        ctx = {
+            "matched_recipe": None,
+            "kb_chunks": [],
+            "prioritize_kb": False,
+            "context_used": False,
+            "retrieved_recipe": None,
+            "url": None,
+            "score": None,
+            "user_content": user_query,
+            "search_method": payload.search_method,
+        }
+        active_prompt = SYSTEM_PROMPT_DOBI
         if rag_span:
             rag_span.end(output={"skipped": True, "reason": "followup_question"})
     else:
         ctx = _build_chat_context(user_query, search_method=payload.search_method)
+        active_prompt = SYSTEM_PROMPT_DOBI
         if rag_span:
             rag_span.end(output={
                 "context_used": ctx["context_used"],
@@ -726,7 +774,7 @@ async def chat_stream_endpoint(payload: ChatStreamRequest):
                 "kb_chunks_count": len(ctx["kb_chunks"]),
             })
     ollama_messages = (
-        [{"role": "system", "content": SYSTEM_PROMPT_DOBI}]
+        [{"role": "system", "content": active_prompt}]
         + history_messages
         + [{"role": "user", "content": ctx["user_content"]}]
     )
@@ -750,6 +798,7 @@ async def chat_stream_endpoint(payload: ChatStreamRequest):
             "url": ctx["url"],
             "score": ctx["score"],
             "search_method": ctx["search_method"],
+            "use_rag": payload.use_rag,
         }
         try:
             async with httpx.AsyncClient(timeout=180.0) as client:

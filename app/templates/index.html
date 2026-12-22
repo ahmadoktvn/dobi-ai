@@ -459,6 +459,32 @@
     <!-- Sticky Bottom Chat Composer -->
     <div class="shrink-0 w-full border-t border-slate-200 bg-white px-3 py-2.5 sm:px-6 sm:py-3.5 z-30 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <div class="max-w-3xl mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200" role="group" aria-label="Pilih mode asisten">
+            <button
+              type="button"
+              id="modeRagBtn"
+              onclick="setRagMode(true)"
+              aria-pressed="true"
+              class="min-h-[32px] px-3 py-1 rounded-[10px] text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-database text-[11px]" aria-hidden="true"></i>
+              <span>RAG</span>
+            </button>
+            <button
+              type="button"
+              id="modeChatBtn"
+              onclick="setRagMode(false)"
+              aria-pressed="false"
+              class="min-h-[32px] px-3 py-1 rounded-[10px] text-xs font-semibold transition-colors inline-flex items-center gap-1.5"
+            >
+              <i class="fa-regular fa-comment-dots text-[11px]" aria-hidden="true"></i>
+              <span>Chatbot Biasa</span>
+            </button>
+          </div>
+          <span id="modeStatusHint" class="text-[11px] text-[#475569]">Mencari dari 999 resep &amp; dokumen upload</span>
+        </div>
+
         <form id="chatForm" onsubmit="handleChatSubmit(event)" class="flex items-end gap-2">
           <button
             type="button"
@@ -1027,7 +1053,7 @@
       messagesList.appendChild(msgDiv);
     }
 
-    function renderAssistantBubble(reply, retrievedRecipe, source, contextUsed, url, score, time) {
+    function renderAssistantBubble(reply, retrievedRecipe, source, contextUsed, url, score, time, useRag = true) {
       const msgDiv = document.createElement('div');
       msgDiv.className = 'flex items-start gap-2.5 sm:gap-3';
 
@@ -1042,6 +1068,13 @@
             <span>RAG: <strong class="font-bold">${escapeHtml(retrievedRecipe)}</strong></span>
             ${scoreBadge}
             ${urlBtn}
+          </div>
+        `;
+      } else if (useRag === false && source !== 'error' && source !== 'guardrail') {
+        ragBadgeHtml = `
+          <div class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 text-[#475569] text-xs font-semibold px-2.5 py-1 rounded-lg mb-2.5">
+            <i class="fa-regular fa-comment-dots text-[11px]" aria-hidden="true"></i>
+            <span>Chatbot Biasa (Tanpa RAG)</span>
           </div>
         `;
       } else if (source === 'error') {
@@ -1092,6 +1125,33 @@
       messagesList.appendChild(msgDiv);
     }
 
+    const RAG_MODE_KEY = 'dobi_use_rag';
+    let useRagMode = localStorage.getItem(RAG_MODE_KEY) !== 'false';
+
+    function setRagMode(enabled) {
+      useRagMode = Boolean(enabled);
+      localStorage.setItem(RAG_MODE_KEY, String(useRagMode));
+      const ragBtn = document.getElementById('modeRagBtn');
+      const chatBtn = document.getElementById('modeChatBtn');
+      const hint = document.getElementById('modeStatusHint');
+      const activeCls = 'bg-white text-[#c2410c] shadow-xs border border-[#fed7aa]';
+      const inactiveCls = 'bg-transparent text-[#475569] hover:text-[#1e293b] border border-transparent';
+      if (ragBtn) {
+        ragBtn.setAttribute('aria-pressed', String(useRagMode));
+        ragBtn.className = `min-h-[32px] px-3 py-1 rounded-[10px] text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${useRagMode ? activeCls : inactiveCls}`;
+      }
+      if (chatBtn) {
+        chatBtn.setAttribute('aria-pressed', String(!useRagMode));
+        chatBtn.className = `min-h-[32px] px-3 py-1 rounded-[10px] text-xs font-semibold transition-colors inline-flex items-center gap-1.5 ${!useRagMode ? activeCls : inactiveCls}`;
+      }
+      if (hint) {
+        hint.textContent = useRagMode
+          ? 'Mencari dari 999 resep & dokumen upload'
+          : 'Jawaban langsung dari Llama 3.2 3B (tanpa OpenSearch)';
+      }
+    }
+    setRagMode(useRagMode);
+
     function buildChatHistoryMessages(currentUserMessage) {
       const sessions = getSessions();
       const session = sessions.find(s => s.id === currentSessionId);
@@ -1134,7 +1194,8 @@
         source: 'ollama_chat',
         context_used: false,
         url: null,
-        score: null
+        score: null,
+        use_rag: useRagMode
       };
 
       const ensureStreamingBubble = () => {
@@ -1147,7 +1208,8 @@
           meta.context_used,
           meta.url,
           meta.score,
-          getCurrentTime()
+          getCurrentTime(),
+          meta.use_rag
         );
         assistantBubble = messagesList.lastElementChild;
         bubbleProse = assistantBubble ? assistantBubble.querySelector('.prose-dobi') : null;
@@ -1157,7 +1219,7 @@
         const response = await fetch('/chat/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ messages: historyMessages, search_method: 'hybrid' })
+          body: JSON.stringify({ messages: historyMessages, search_method: 'hybrid', use_rag: useRagMode })
         });
 
         if (!response.ok || !response.body) {
@@ -1190,7 +1252,8 @@
                 source: evt.source || 'ollama_chat',
                 context_used: Boolean(evt.context_used),
                 url: evt.url || null,
-                score: evt.score ?? null
+                score: evt.score ?? null,
+                use_rag: evt.use_rag !== undefined ? Boolean(evt.use_rag) : useRagMode
               };
               ensureStreamingBubble();
             } else if (evt.type === 'token' && evt.content) {
